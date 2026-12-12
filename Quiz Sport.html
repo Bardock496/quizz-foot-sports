@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Quiz Sport</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f6f7fb;--card:#fff;--text:#16181d;--muted:#667085;--accent:#e8590c;--ok:#2b8a3e;--ko:#c92a2a;--line:#e3e6ee;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101216;--card:#1a1d24;--text:#f1f3f7;--muted:#9aa3b2;--accent:#ff7a2f;--ok:#51cf66;--ko:#ff6b6b;--line:#2a2f3a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#101216;--card:#1a1d24;--text:#f1f3f7;--muted:#9aa3b2;--accent:#ff7a2f;--ok:#51cf66;--ko:#ff6b6b;--line:#2a2f3a;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+main{max-width:520px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:26px;margin:8px 0 4px}
+h2{font-size:15px;margin:18px 0 10px;color:var(--muted);font-weight:600}
+.sub{color:var(--muted);margin:0}
+.lv{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.chip{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:11px 6px;font-size:14px;font-weight:600;color:var(--text);cursor:pointer}
+.chip.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--card))}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.cat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 10px;text-align:center;font-size:16px;font-weight:600;color:var(--text);cursor:pointer}
+.cat span{display:block;font-size:32px;margin-bottom:6px}
+.cat:active{transform:scale(.97)}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin:10px 0 18px}
+.bar div{height:100%;background:var(--accent);width:0;transition:width .3s}
+.top{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:14px}
+.link{background:none;border:0;color:var(--accent);font-size:14px;cursor:pointer;padding:4px 0}
+.q{font-size:20px;font-weight:700;line-height:1.3;margin:0 0 16px}
+.opt{display:block;width:100%;text-align:left;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px;font-size:16px;color:var(--text);cursor:pointer}
+.opt.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 15%,var(--card))}
+.opt.ko{border-color:var(--ko);background:color-mix(in srgb,var(--ko) 15%,var(--card))}
+.btn{width:100%;background:var(--accent);color:#fff;border:0;border-radius:12px;padding:14px;font-size:16px;font-weight:700;cursor:pointer;margin-top:6px}
+.btn.alt{background:var(--card);color:var(--text);border:1px solid var(--line)}
+.score{text-align:center;padding:30px 0 10px}
+.score b{font-size:56px;display:block;color:var(--accent)}
+.hide{display:none}
+</style>
+</head>
+<body>
+<main>
+<section id="home">
+  <h1>🏆 Quiz Sport</h1>
+  <p class="sub">Choisis ta difficulté, puis ton sport.</p>
+  <h2>Difficulté</h2>
+  <div class="lv" id="lv"></div>
+  <h2>Sport</h2>
+  <div class="grid" id="grid"></div>
+</section>
+<section id="game" class="hide">
+  <div class="top"><button class="link" id="back">← Menu</button><span id="count"></span></div>
+  <div class="bar"><div id="prog"></div></div>
+  <p class="q" id="q"></p>
+  <div id="opts"></div>
+  <button class="btn hide" id="next">Suivant</button>
+</section>
+<section id="end" class="hide">
+  <div class="score"><b id="sc"></b><p id="msg"></p></div>
+  <button class="btn" id="again">Rejouer</button>
+  <button class="btn alt" id="menu">Changer de sport ou de niveau</button>
+</section>
+</main>
+<script>
+const L=["😴 Très facile","🙂 Facile","😐 Normal","😬 Difficile","🥵 Très difficile","💀 Impossible"];
+/* chaque question : "question|bonne réponse|faux1|faux2|faux3" ; 3 questions par niveau */
+const D={
+foot:{n:"Football",e:"⚽",l:[
+["Avec quelle partie du corps joue-t-on surtout au foot ?|Les pieds|Les mains|La tête uniquement|Les coudes","Combien de joueurs par équipe sur le terrain ?|11|9|7|13","De quelle couleur est le carton d’exclusion ?|Rouge|Jaune|Vert|Bleu"],
+["Quel pays a gagné la Coupe du monde 2022 ?|Argentine|France|Croatie|Maroc","Qui a gagné le plus de Ballons d’Or ?|Lionel Messi|Cristiano Ronaldo|Michel Platini|Johan Cruyff","Combien dure une mi-temps ?|45 minutes|30 minutes|40 minutes|50 minutes"],
+["Qui a gagné l’Euro 2024 ?|Espagne|Angleterre|Allemagne|France","Quel pays a organisé la Coupe du monde 2018 ?|Russie|Brésil|Allemagne|Qatar","Dans quel club joue Lamine Yamal ?|FC Barcelone|Real Madrid|PSG|Manchester City"],
+["Meilleur buteur de l’histoire de la Coupe du monde ?|Miroslav Klose|Ronaldo Nazário|Gerd Müller|Just Fontaine","Quel pays a gagné la première Coupe du monde en 1930 ?|Uruguay|Brésil|Argentine|Italie","Qui a marqué le but de la « main de Dieu » ?|Diego Maradona|Pelé|Zico|Romário"],
+["Qui a gagné le Ballon d’Or 1995 ?|George Weah|Roberto Baggio|Zinedine Zidane|Paolo Maldini","Quel pays a gagné l’Euro 2004 ?|Grèce|Portugal|Espagne|Pays-Bas","Combien de buts Just Fontaine a-t-il marqués à la Coupe du monde 1958 ?|13|11|12|14"],
+["Quel gardien a gagné le Ballon d’Or en 1963 ?|Lev Yachine|Gordon Banks|Dino Zoff|Sepp Maier","Combien de buts Pelé a-t-il marqués en Coupe du monde ?|12|10|14|15","Quel pays a gagné la première CAN en 1957 ?|Égypte|Ghana|Nigeria|Maroc"]]},
+tennis:{n:"Tennis",e:"🎾",l:[
+["Avec quoi joue-t-on au tennis ?|Une raquette|Un bâton|Une batte|Une pagaie","Que doit passer la balle pour être valable ?|Le filet|Un mur|Un panier|Un cerceau","Combien de joueurs dans un match en simple ?|2|1|3|4"],
+["Quel tournoi se joue sur gazon ?|Wimbledon|Roland-Garros|US Open|Monte-Carlo","Combien y a-t-il de tournois du Grand Chelem par an ?|4|2|3|5","De quel pays est Rafael Nadal ?|Espagne|Suisse|Serbie|Italie"],
+["Après 15, le point suivant vaut ?|30|20|25|40","Quelle surface à Roland-Garros ?|Terre battue|Gazon|Dur|Moquette","De quel pays est Roger Federer ?|Suisse|Autriche|Suède|Allemagne"],
+["Combien de Grands Chelems a gagné Nadal ?|22|20|24|18","Qui a gagné Wimbledon 2023 ?|Carlos Alcaraz|Novak Djokovic|Daniil Medvedev|Jannik Sinner","Un set gagné 6-0 s’appelle ?|Un bagel|Un donut|Un croissant|Un strike"],
+["Qui a réalisé le Grand Chelem calendaire en 1969 ?|Rod Laver|Björn Borg|Jimmy Connors|Ken Rosewall","Combien de titres à Roland-Garros pour Nadal ?|14|12|13|15","Qui a réalisé le Golden Slam en 1988 ?|Steffi Graf|Martina Navratilova|Chris Evert|Monica Seles"],
+["Qui a battu McEnroe à Wimbledon en 1980 ?|Björn Borg|Jimmy Connors|Ivan Lendl|Stefan Edberg","Durée du match Isner–Mahut en 2010 ?|11 h 05|8 h 30|9 h 45|12 h 30","Combien de Grands Chelems en simple pour Margaret Court ?|24|23|22|25"]]},
+boxe:{n:"Boxe (styles)",e:"🥊",l:[
+["Avec quoi frappe-t-on en boxe anglaise ?|Les poings|Les pieds|Les genoux|La tête","Où se déroule un combat de boxe ?|Sur un ring|Sur un terrain|Dans une piscine|Sur une piste","Que porte un boxeur aux mains ?|Des gants|Des mitaines|Des raquettes|Rien"],
+["Qui disait « Vole comme un papillon, pique comme une abeille » ?|Muhammad Ali|Mike Tyson|Rocky Marciano|Joe Frazier","Comment s’appelle la boxe thaïlandaise ?|Muay-thaï|Sanda|Savate|Karaté","Combien de côtés a un ring ?|4|3|5|6"],
+["Dans quel pays est née la savate ?|France|Thaïlande|Chine|Brésil","Durée d’un round en boxe pro ?|3 minutes|2 minutes|4 minutes|5 minutes","Quelle boxe autorise coudes et genoux ?|Muay-thaï|Boxe anglaise|Savate|Boxe olympique"],
+["Quel boxeur avance en continu avec pression ?|Swarmer|Out-boxer|Contreur|Danseur","Quel boxeur garde la distance avec son jab ?|Out-boxer|Swarmer|Slugger|Pressing","Quel boxeur attend l’attaque pour riposter ?|Contreur|Swarmer|Out-boxer|Sprinter"],
+["Combien de reprises max pour un titre mondial pro ?|12|10|15|8","Quelle garde est liée à Mike Tyson ?|Peek-a-boo|Philly shell|Garde croisée|Garde orthodoxe","Quel boxeur a fini invaincu à 50-0 ?|Floyd Mayweather|Rocky Marciano|Mike Tyson|Joe Calzaghe"],
+["Quelle garde utilise l’épaule avant pour protéger le menton ?|Philly shell|Peek-a-boo|Garde haute|Garde croisée","Quel poids lourd a fini invaincu avec 49 victoires ?|Rocky Marciano|Larry Holmes|Gene Tunney|Lennox Lewis","Comment appelle-t-on la boxe chinoise libre ?|Sanda|Kenpo|Lethwei|Savate"]]},
+basket:{n:"Basket",e:"🏀",l:[
+["Où doit entrer le ballon pour marquer ?|Dans le panier|Dans un filet de but|Dans un trou|Dans un cercle au sol","De quelle couleur est un ballon classique ?|Orange|Bleu|Vert|Violet","Avec quoi dribble-t-on ?|Les mains|Les pieds|La tête|Les genoux"],
+["Combien de joueurs par équipe sur le terrain ?|5|4|6|7","Un tir derrière l’arc vaut ?|3 points|1 point|2 points|4 points","La NBA est une ligue de quel pays ?|États-Unis|Canada|Espagne|France"],
+["Hauteur du panier ?|3,05 m|2,85 m|3,25 m|3,50 m","Avec quelle équipe Michael Jordan a gagné 6 titres ?|Bulls|Lakers|Celtics|Knicks","Un lancer franc vaut ?|1 point|2 points|3 points|0 point"],
+["Meilleur marqueur de l’histoire de la NBA ?|LeBron James|Kareem Abdul-Jabbar|Michael Jordan|Kobe Bryant","Durée d’un match NBA ?|48 minutes|40 minutes|36 minutes|60 minutes","Combien de fautes pour être exclu en NBA ?|6|5|4|7"],
+["Qui a le plus de titres NBA comme joueur ?|Bill Russell|Michael Jordan|Kareem Abdul-Jabbar|Magic Johnson","Combien de points Wilt Chamberlain a-t-il marqué en un match ?|100|81|93|75","Combien de secondes pour tirer (règle des tirs) ?|24|30|20|35"],
+["Qui était MVP NBA 2022-23 ?|Joel Embiid|Nikola Jokić|Giannis Antetokounmpo|Stephen Curry","Combien de points Kobe a-t-il marqué contre Toronto en 2006 ?|81|71|91|63","Record de passes décisives en NBA ?|John Stockton|Chris Paul|Jason Kidd|Magic Johnson"]]},
+pingpong:{n:"Ping-pong",e:"🏓",l:[
+["Sur quoi joue-t-on au ping-pong ?|Une table|Un terrain|Un ring|Un court de sable","Combien de joueurs en simple ?|2|1|3|4","Que frappe-t-on avec la raquette ?|Une petite balle|Un volant|Un ballon|Un palet"],
+["Quel est le nom officiel du ping-pong ?|Tennis de table|Badminton|Squash|Padel","Points pour gagner une manche ?|11|7|15|21","Quel pays domine le ping-pong ?|Chine|Brésil|Canada|Australie"],
+["Écart minimum en cas d’égalité 10-10 ?|2 points|1 point|3 points|Aucun","Diamètre de la balle ?|40 mm|30 mm|35 mm|50 mm","Hauteur du filet ?|15,25 cm|10 cm|20 cm|25 cm"],
+["Longueur d’une table ?|2,74 m|2,40 m|3 m|2,20 m","Manches à gagner en finale olympique en simple ?|4|2|3|5","Tous les combien de points change le service ?|2|1|3|5"],
+["Qui a gagné l’or olympique en simple messieurs en 2024 ?|Fan Zhendong|Ma Long|Truls Möregårdh|Hugo Calderano","Quelle prise tient la raquette comme un stylo ?|Porte-plume|Shakehand|Marteau|Pince","Comment s’appelle le coup d’attaque avec rotation avant ?|Top-spin|Chop|Flip|Lob"],
+["Qui a gagné l’or olympique en simple en 1992 ?|Jan-Ove Waldner|Jörgen Persson|Ma Wenge|Jean-Philippe Gatien","Depuis quand est-il olympique ?|1988|1972|1992|1996","Poids de la balle ?|2,7 g|2,0 g|3,5 g|4,0 g"]]},
+bad:{n:"Badminton",e:"🏸",l:[
+["Avec quoi frappe-t-on le volant ?|Une raquette|Une batte|Un bâton|La main","Qu’y a-t-il au milieu du terrain ?|Un filet|Un mur|Une rivière|Un panier","Comment s’appelle la « balle » ?|Le volant|La plume|Le disque|Le palet"],
+["Combien de joueurs en simple ?|2|1|3|4","Combien de joueurs en double ?|4|2|3|6","Comment s’appelle le coup puissant vers le bas ?|Le smash|Le lob|Le drop|Le clear"],
+["Points pour gagner une manche ?|21|11|15|25","Manches pour gagner le match ?|2|1|3|4","Écart minimum à 20-20 ?|2 points|1 point|3 points|Aucun"],
+["Hauteur du filet aux poteaux ?|1,55 m|1,30 m|1,75 m|2,00 m","Longueur d’un terrain ?|13,40 m|11 m|15 m|18 m","Volant fait avec les plumes de ?|Oie|Poule|Dinde|Pigeon"],
+["Qui a gagné l’or olympique 2024 messieurs ?|Viktor Axelsen|Lee Zii Jia|Kento Momota|Anders Antonsen","Combien de plumes sur un volant ?|16|10|12|20","Poids d’un volant ?|Environ 5 g|Environ 1 g|Environ 10 g|Environ 15 g"],
+["Combien d’or olympiques pour Lin Dan ?|2|1|3|4","Depuis quelle année est-il olympique ?|1992|1972|1984|2000","Vitesse record d’un smash ?|565 km/h|426 km/h|493 km/h|620 km/h"]]}
+};
+const $=id=>document.getElementById(id);
+let lvl=0,cur,qs,i,score,locked;
+const show=s=>["home","game","end"].forEach(x=>$(x).classList.toggle("hide",x!==s));
+const shuffle=a=>{a=a.slice();for(let k=a.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[a[k],a[j]]=[a[j],a[k]]}return a};
+function drawLv(){$("lv").innerHTML=L.map((t,k)=>`<button class="chip${k===lvl?" on":""}" data-k="${k}">${t}</button>`).join("")}
+drawLv();
+$("lv").onclick=e=>{const b=e.target.closest(".chip");if(b){lvl=+b.dataset.k;drawLv()}};
+$("grid").innerHTML=Object.keys(D).map(k=>`<button class="cat" data-k="${k}"><span>${D[k].e}</span>${D[k].n}</button>`).join("");
+$("grid").onclick=e=>{const b=e.target.closest(".cat");if(b)start(b.dataset.k)};
+function start(k){cur=k;qs=shuffle(D[k].l[lvl].map(s=>s.split("|")));i=0;score=0;show("game");render()}
+function render(){
+  const q=qs[i];locked=false;
+  $("count").textContent=D[cur].e+" "+L[lvl].slice(3)+" · "+(i+1)+"/"+qs.length;
+  $("prog").style.width=(i/qs.length*100)+"%";
+  $("q").textContent=q[0];$("next").classList.add("hide");$("opts").innerHTML="";
+  shuffle(q.slice(1).map((t,k)=>({t,ok:k===0}))).forEach(o=>{
+    const b=document.createElement("button");b.className="opt";b.textContent=o.t;b.dataset.ok=o.ok?"1":"";
+    b.onclick=()=>pick(b,o.ok);$("opts").appendChild(b);
+  });
+}
+function pick(b,ok){
+  if(locked)return;locked=true;if(ok)score++;
+  b.classList.add(ok?"ok":"ko");
+  document.querySelectorAll(".opt").forEach(x=>{if(x.dataset.ok)x.classList.add("ok")});
+  $("next").textContent=i===qs.length-1?"Voir mon score":"Suivant";
+  $("next").classList.remove("hide");
+}
+$("next").onclick=()=>{i++;if(i<qs.length)render();else finish()};
+function finish(){
+  show("end");$("sc").textContent=score+" / "+qs.length;
+  $("msg").textContent=score===qs.length?"Parfait, tu es une légende ! 🏆":score>=2?"Bien joué ! 👏":"Retente ta chance ou baisse un peu la difficulté ! 💪";
+}
+$("again").onclick=()=>start(cur);
+$("menu").onclick=()=>show("home");
+$("back").onclick=()=>show("home");
+</script>
+</body>
+</html>
